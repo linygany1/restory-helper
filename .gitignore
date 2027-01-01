@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+# Copies of the game's libraries, created locally by build.ps1. Never commit them.
+lib/
+*.dll
+*.pdb
+*.restory

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <AssemblyName>RestoryHelper</AssemblyName>
+    <RootNamespace>RestoryHelper</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <!-- Mono skips member-visibility checks for "unsafe" assemblies; together with lib\*.dll this gives access to the game's private members -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <NoWarn>$(NoWarn);CS0436;MSB3277</NoWarn>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Restory</GameDir>
+    <Managed>$(GameDir)\Restory_Data\Managed</Managed>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(GameDir)\BepInEx\core</BepInExCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\mscorlib.dll" Private="false" />
+    <Reference Include="$(Managed)\netstandard.dll" Private="false" />
+    <Reference Include="$(Managed)\System.dll" Private="false" />
+    <Reference Include="$(Managed)\System.Core.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\BepInEx.dll" Private="false" />
+    <Reference Include="$(BepInExCore)\0Harmony.dll" Private="false" />
+    <Reference Include="lib\Restory.Assembly.dll" Private="false" />
+    <Reference Include="lib\Mandragora.Helpers.Assembly.dll" Private="false" />
+    <Reference Include="$(Managed)\Zenject*.dll" Private="false" />
+    <Reference Include="$(Managed)\Mandagora.Tools.Assembly.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine*.dll" Private="false" />
+    <Reference Include="$(Managed)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Managed)\Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="$(Managed)\FullSerializer.Assembly.dll" Private="false" />
+  </ItemGroup>
+</Project>
