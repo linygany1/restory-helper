@@ -28,7 +28,7 @@ namespace RestoryHelper
         public DeviceInfo Device;
         public ElementsShopItemData ShopItem;   // null: not sold (or no license)
         public int ShopCost;                    // cost of the needed amount of the clicked part
-        public ILot Lot;                        // best flea market lot containing the part
+        public ILot Lot;                        // best marketplace lot containing the part
         public int LotValue;                    // shop price of all the needed parts found in that lot
         public int LotParts;                    // how many needed parts it covers
         public bool LotNeedsCleaning;
@@ -128,9 +128,9 @@ namespace RestoryHelper
             {
                 inv.TryGetValue(focus, out var i); desk.TryGetValue(focus, out var d); way.TryGetValue(focus, out var w);
                 var parts = new List<string>();
-                if (i.Total > 0) parts.Add("на складе " + i.Total + (i.Good == 0 ? " (грязн.)" : ""));
-                if (d > 0) parts.Add("на столе " + d);
-                if (w > 0) parts.Add("в доставке " + w);
+                if (i.Total > 0) parts.Add(Lang.T("на складе ", "in stock: ") + i.Total + (i.Good == 0 ? Lang.T(" (грязн.)", " (dirty)") : ""));
+                if (d > 0) parts.Add(Lang.T("на столе ", "on the desk: ") + d);
+                if (w > 0) parts.Add(Lang.T("в доставке ", "on its way: ") + w);
                 alreadyHave = parts.Count > 0 ? string.Join(", ", parts) : null;
             }
             return res;

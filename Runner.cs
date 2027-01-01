@@ -52,7 +52,7 @@ namespace RestoryHelper
             if (Plugin.Toasts.Value && ready != null)
             {
                 var fresh = now.Where(d => !ready.Contains(d)).Select(d => Game.Tr(d.NameLocalizationKey)).ToList();
-                if (fresh.Count > 0) Ui.Toast("Можно собрать на продажу: " + string.Join(", ", fresh));
+                if (fresh.Count > 0) Ui.Toast(Lang.T("Можно собрать на продажу: ", "Ready to build and sell: ") + string.Join(", ", fresh));
             }
             ready = now;
         }
@@ -85,7 +85,7 @@ namespace RestoryHelper
                 if (have != null && !force)
                 {
                     askedAbout = element; askedAt = Time.unscaledTime;
-                    Ui.Toast("Деталь уже есть: " + have + ". Кликните ещё раз, чтобы всё равно открыть магазин");
+                    Ui.Toast(Lang.T("Деталь уже есть: " + have + ". Кликните ещё раз, чтобы всё равно купить", "You already have this part (" + have + "). Click again to buy it anyway"));
                     return;
                 }
                 askedAbout = null;
@@ -98,7 +98,7 @@ namespace RestoryHelper
         {
             var plan = Advisor.Plan(element, missing);
             Plugin.Log.LogInfo($"buy {element.name}: shop={(plan.InShop ? plan.ShopCost.ToString() : "-")} lot={(plan.Lot == null ? "-" : plan.Lot.Price + " covers " + plan.LotParts + " worth " + plan.LotValue)} -> {(plan.LotIsBetter ? "flea" : "shop")}");
-            if (!plan.InShop && plan.Lot == null) { Ui.Toast("«" + Game.Tr(element.NameLocalizationKey) + "» сейчас нет ни в магазине, ни на барахолке"); return; }
+            if (!plan.InShop && plan.Lot == null) { var name = Game.Tr(element.NameLocalizationKey); Ui.Toast(Lang.T("«" + name + "» сейчас нет ни в магазине, ни на барахолке", "\"" + name + "\" is not sold in the shop or on the marketplace right now")); return; }
             StartCoroutine(Navigator.Open(plan, plan.LotIsBetter));
         }
 

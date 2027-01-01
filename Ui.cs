@@ -24,12 +24,15 @@ namespace RestoryHelper
         static bool panelOpen;
         static float toastUntil;
         static string shownKey;
+        static int builtFor;
 
         static bool Ensure()
         {
-            if (root != null) return true;
+            if (root != null && builtFor == Lang.Key) return true;
+            if (root != null) { UnityEngine.Object.Destroy(root); root = panel = advice = null; shownKey = null; }
             font = PickFont();
             if (font == null) return false;
+            builtFor = Lang.Key;
             root = new GameObject("RestoryHelperCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             UnityEngine.Object.DontDestroyOnLoad(root);
             var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 29000;
@@ -49,10 +52,13 @@ namespace RestoryHelper
 
         static TMP_FontAsset PickFont()
         {
-            bool Ok(TMP_FontAsset f) => f != null && f.HasCharacter('Я', true, true) && f.HasCharacter('¥', true, true);
+            char letter = Lang.SampleLetter;
+            bool Names(TMP_FontAsset f) => f != null && f.HasCharacter(letter, true, true);
+            bool Ok(TMP_FontAsset f) => Names(f) && f.HasCharacter('¥', true, true);
             var used = UnityEngine.Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(t => t.font != null).GroupBy(t => t.font).OrderByDescending(g => g.Count()).Select(g => g.Key);
-            return used.Concat(new[] { TMP_Settings.defaultFontAsset }).Concat(Resources.FindObjectsOfTypeAll<TMP_FontAsset>()).FirstOrDefault(Ok);
+            var all = used.Concat(new[] { TMP_Settings.defaultFontAsset }).Concat(Resources.FindObjectsOfTypeAll<TMP_FontAsset>()).ToList();
+            return all.FirstOrDefault(Ok) ?? all.FirstOrDefault(Names) ?? all.FirstOrDefault(f => f != null);
         }
 
         public static void HideAll() { if (root != null) { root.SetActive(false); HideAdvice(); } }
@@ -72,7 +78,7 @@ namespace RestoryHelper
             if (key == shownKey) return;
             shownKey = key;
             int n = Runner.Builds.Count(b => b.Count > 0);
-            chipText.text = n > 0 ? "Склад: <color=#8CD478>можно собрать " + n + "</color>" : "Склад";
+            chipText.text = Lang.T("Склад", "Stock") + (n > 0 ? ": <color=#8CD478>" + Lang.T("можно собрать ", "can build ") + n + "</color>" : "");
             if (panel != null) { UnityEngine.Object.Destroy(panel); panel = null; }
             if (panelOpen) BuildPanel();
         }
@@ -91,24 +97,24 @@ namespace RestoryHelper
         static void BuildPanel()
         {
             panel = Box(root.transform, "Panel", Back, new Vector2(0, 1), PanelPos(), PanelWidth);
-            Label(panel.transform, "<b>Что можно собрать из склада</b>  <size=70%><color=#B8B0A6>" + Plugin.PanelKey.Value + " — закрыть</color></size>", 24, Text);
+            Label(panel.transform, "<b>" + Lang.T("Что можно собрать из склада", "What you can build from stock") + "</b>  <size=70%><color=#B8B0A6>" + Plugin.PanelKey.Value + Lang.T(" — закрыть", " to close") + "</color></size>", 24, Text);
             var full = Runner.Builds.Where(b => b.Count > 0).ToList();
             var partial = Runner.Builds.Where(b => b.Count == 0).ToList();
-            if (full.Count == 0) Label(panel.transform, "Полных комплектов пока нет.", 19, Muted);
+            if (full.Count == 0) Label(panel.transform, Lang.T("Полных комплектов пока нет.", "No complete sets yet."), 19, Muted);
             foreach (var b in full.Take(MaxRows))
             {
                 var row = Box(panel.transform, "Row", Row, null, Vector2.zero, 0);
-                Label(row.transform, "<b>" + Game.Tr(b.Device.NameLocalizationKey) + "</b>" + (b.Count > 1 ? " ×" + b.Count : "") + "   <color=#8CD478>продажа ¥" + b.SalePrice + "</color>", 20, Text);
-                Label(row.transform, b.DirtyParts > 0 ? "Все детали есть, почистить: " + b.DirtyParts : "Все детали есть и чистые", 17, Muted);
+                Label(row.transform, "<b>" + Game.Tr(b.Device.NameLocalizationKey) + "</b>" + (b.Count > 1 ? " ×" + b.Count : "") + "   <color=#8CD478>" + Lang.T("продажа ¥", "sells for ¥") + b.SalePrice + "</color>", 20, Text);
+                Label(row.transform, b.DirtyParts > 0 ? Lang.T("Все детали есть, почистить: ", "You have every part. To clean: ") + b.DirtyParts : Lang.T("Все детали есть и чистые", "You have every part, all clean"), 17, Muted);
             }
-            if (partial.Count > 0) Label(panel.transform, "<b>Почти собрано</b>  <size=80%><color=#B8B0A6>клик — купить недостающее</color></size>", 21, Text);
+            if (partial.Count > 0) Label(panel.transform, "<b>" + Lang.T("Почти собрано", "Almost complete") + "</b>  <size=80%><color=#B8B0A6>" + Lang.T("клик — купить недостающее", "click to buy what's missing") + "</color></size>", 21, Text);
             foreach (var b in partial.Take(Math.Max(0, MaxRows - full.Count)))
             {
                 var row = Box(panel.transform, "Row", Row, null, Vector2.zero, 0);
-                string money = b.MissingCost < 0 ? "в магазине есть не всё"
-                    : "докупить ¥" + b.MissingCost + ", продажа ¥" + b.SalePrice + (b.SalePrice > b.MissingCost ? "" : " — невыгодно");
+                string money = b.MissingCost < 0 ? Lang.T("в магазине есть не всё", "some parts are not in the shop")
+                    : Lang.T("докупить ¥", "parts ¥") + b.MissingCost + Lang.T(", продажа ¥", ", sells for ¥") + b.SalePrice + (b.SalePrice > b.MissingCost ? "" : Lang.T(" — невыгодно", " (not worth it)"));
                 Label(row.transform, "<b>" + Game.Tr(b.Device.NameLocalizationKey) + "</b>   " + money, 20, Text);
-                Label(row.transform, "Не хватает: " + string.Join(", ", b.Missing.Select(m => Game.Tr(m.Key.NameLocalizationKey) + (m.Value > 1 ? " ×" + m.Value : ""))), 17, Muted);
+                Label(row.transform, Lang.T("Не хватает: ", "Missing: ") + string.Join(", ", b.Missing.Select(m => Game.Tr(m.Key.NameLocalizationKey) + (m.Value > 1 ? " ×" + m.Value : ""))), 17, Muted);
                 var info = b;
                 Click(row, () => Runner.Instance.Buy(info.Missing.Keys.First(), info.Missing));
             }
@@ -133,23 +139,25 @@ namespace RestoryHelper
             HideAdvice();
             if (!Ensure()) return;
             advice = Box(root.transform, "Advice", Back, new Vector2(0, 0), new Vector2(150, 8), 990);
-            Label(advice.transform, "Нужна деталь: <b>" + Game.Tr(plan.Element.NameLocalizationKey) + "</b>", 21, Text);
-            if (plan.InShop) Option(plan, false, flea, "Магазин деталей: ¥" + plan.ShopCost + (plan.LotIsBetter ? "" : "  <color=#8CD478>выгоднее</color>"));
-            else Label(advice.transform, "В магазине деталей её сейчас нет", 18, Muted);
+            Label(advice.transform, Lang.T("Нужна деталь: ", "Part needed: ") + "<b>" + Game.Tr(plan.Element.NameLocalizationKey) + "</b>", 21, Text);
+            if (plan.InShop) Option(plan, false, flea, Lang.T("Магазин деталей: ¥", "Parts shop: ¥") + plan.ShopCost + (plan.LotIsBetter ? "" : Better));
+            else Label(advice.transform, Lang.T("В магазине деталей её сейчас нет", "Not in the parts shop right now"), 18, Muted);
             if (plan.Lot != null)
             {
-                string what = "Барахолка: «" + Game.Tr(plan.Lot.NameKey) + "» за ¥" + plan.Lot.Price + ", нужных деталей " + plan.LotParts
-                    + (plan.LotValue > 0 ? " (в магазине ¥" + plan.LotValue + ")" : "") + (plan.LotNeedsCleaning ? ", нужна чистка" : "")
-                    + (plan.LotIsBetter ? "  <color=#8CD478>выгоднее</color>" : "");
+                string what = Lang.T("Барахолка: «" + Game.Tr(plan.Lot.NameKey) + "» за ¥", "Marketplace: \"" + Game.Tr(plan.Lot.NameKey) + "\" for ¥") + plan.Lot.Price + Lang.T(", нужных деталей ", ", needed parts: ") + plan.LotParts
+                    + (plan.LotValue > 0 ? Lang.T(" (в магазине ¥", " (¥") + plan.LotValue + Lang.T(")", " in the shop)") : "") + (plan.LotNeedsCleaning ? Lang.T(", нужна чистка", ", needs cleaning") : "")
+                    + (plan.LotIsBetter ? Better : "");
                 Option(plan, true, flea, what);
             }
-            else if (Plugin.ConsiderFleaMarket.Value) Label(advice.transform, "На барахолке подходящих лотов нет", 18, Muted);
+            else if (Plugin.ConsiderFleaMarket.Value) Label(advice.transform, Lang.T("На барахолке подходящих лотов нет", "No suitable lots on the marketplace"), 18, Muted);
         }
+
+        static string Better => "  <color=#8CD478>" + Lang.T("выгоднее", "better deal") + "</color>";
 
         static void Option(BuyPlan plan, bool toFlea, bool nowFlea, string text)
         {
             var row = Box(advice.transform, "Option", Row, null, Vector2.zero, 0);
-            Label(row.transform, text + (toFlea == nowFlea ? "" : "   <color=#EE7D29><u>открыть</u></color>"), 19, Text);
+            Label(row.transform, text + (toFlea == nowFlea ? "" : "   <color=#EE7D29><u>" + Lang.T("открыть", "open") + "</u></color>"), 19, Text);
             if (toFlea != nowFlea) Click(row, () => Runner.Instance.OpenOther(plan, toFlea));
         }
 
